@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Indic Summarization Studio</title>
+    <meta
+      name="description"
+      content="Abstractive summarization over IndicNLG MultiIndicSentenceSummarizationSS with IndicBART, beam search, ROUGE, BERTScore, factual-consistency auditing and vocabulary-sharing experiments."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <span class="orb orb-a"></span>
+      <span class="orb orb-b"></span>
+      <span class="grid-overlay"></span>
+    </div>
+
+    <div class="shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#/playground" aria-label="Indic Summarization Studio home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M5 9h14M5 15h9M5 21h11" stroke-linecap="round" />
+              <path d="M20 20.5 25.5 26 31 13" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>Indic Summarization</strong>
+            <small>Studio · IndicBART seq2seq</small>
+          </span>
+        </a>
+
+        <nav class="nav" id="nav" aria-label="Primary"></nav>
+
+        <div class="sidebar-footer">
+          <div class="status-card" id="runtime-status">
+            <span class="status-dot loading"></span>
+            <div>
+              <strong>Checking runtime…</strong>
+              <small>GET /health</small>
+            </div>
+          </div>
+          <a class="sidebar-link" href="/api/docs" target="_blank" rel="noreferrer">
+            <span>API reference</span><span aria-hidden="true">↗</span>
+          </a>
+          <a class="sidebar-link" href="./docs/report.md" target="_blank" rel="noreferrer">
+            <span>Academic report</span><span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Toggle navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+            </svg>
+          </button>
+          <div class="topbar-title">
+            <h1 id="page-title">Playground</h1>
+            <p id="page-subtitle">Generate and audit an abstractive summary.</p>
+          </div>
+          <div class="topbar-actions">
+            <span class="pill pill-soft" id="backend-pill" hidden></span>
+            <a class="btn btn-ghost" href="/api/docs" target="_blank" rel="noreferrer">Docs</a>
+          </div>
+        </header>
+
+        <main id="view" class="view" tabindex="-1">
+          <div class="page-loading">
+            <span class="spinner"></span>
+            <p>Loading studio…</p>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.pyc
+artifacts
+data/raw
+node_modules
+frontend/dist
+.pytest_cache
+.ruff_cache
+docs/report.pdf

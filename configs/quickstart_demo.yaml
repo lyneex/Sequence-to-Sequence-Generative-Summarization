@@ -1,0 +1,37 @@
+# Quick start config: train on the bundled synthetic Hindi samples.
+# Useful to verify the whole training/eval/vocab pipeline end-to-end before
+# downloading the full IndicNLG corpus.
+model_name: ai4bharat/IndicBARTSS
+dataset_name: indic_sample
+language: hi
+train_split: train
+validation_split: validation
+test_split: test
+output_dir: artifacts/training/demo-indicbart
+max_train_samples: 6
+max_eval_samples: 4
+max_input_length: 128
+max_target_length: 32
+num_train_epochs: 1
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+learning_rate: 0.00003
+weight_decay: 0.01
+warmup_ratio: 0.0
+gradient_accumulation_steps: 1
+fp16: false
+seed: 42
+save_total_limit: 1
+logging_steps: 5
+report_to: none
+early_stopping_patience: 0
+num_beams: 2
+length_penalty: 1.0
+no_repeat_ngram_size: 2
+tie_word_embeddings: true
+init_untied_from_encoder: true
+
+split: test
+limit: 6
+bertscore: false
+faithfulness: true

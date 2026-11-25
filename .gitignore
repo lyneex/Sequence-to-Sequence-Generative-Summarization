@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node (if a bundled frontend build is added)
+node_modules/
+frontend/dist/
+
+# ML artefacts
+artifacts/*
+!artifacts/.gitkeep
+models/
+checkpoints/
+runs/
+logs/
+*.ckpt
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Data (large corpora are downloaded, never committed)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/
+data/cnn_dailymail/
+*.csv
+!data/samples/*.csv
+!configs/*.csv
+
+# Environment / secrets
+.env
+.env.local
+*.local
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,19 @@
+{
+  "description": "Synthetic demo data for UI development and tests (not the IndicNLG benchmark).",
+  "languages": [
+    "hi",
+    "bn",
+    "ta",
+    "mr",
+    "te",
+    "en"
+  ],
+  "files": [
+    "bn_sample.csv",
+    "en_sample.csv",
+    "hi_sample.csv",
+    "mr_sample.csv",
+    "ta_sample.csv",
+    "te_sample.csv"
+  ]
+}

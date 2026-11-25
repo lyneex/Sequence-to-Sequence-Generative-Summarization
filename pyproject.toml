@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "indic-summarization-studio"
+version = "1.0.0"
+description = "Sequence-to-sequence generative summarization for IndicNLG (IndicBART) with a FastAPI backend and a dependency-free frontend."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "NLP Project 19" }]
+keywords = ["summarization", "indicbart", "indicnlg", "rouge", "bertscore", "fastapi"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Framework :: FastAPI",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "pydantic>=2.6",
+  "pydantic-settings>=2.2",
+  "PyYAML>=6.0",
+  "numpy>=1.26",
+  "pandas>=2.0",
+  "rouge-score>=0.1.2",
+]
+
+[project.optional-dependencies]
+ml = [
+  "torch>=2.2",
+  "transformers>=4.40",
+  "datasets>=2.18",
+  "sentencepiece>=0.2",
+  "accelerate>=0.30",
+  "bert-score>=0.3.13",
+]
+dev = [
+  "pytest>=8.0",
+  "httpx>=0.27",
+  "ruff>=0.5",
+  "black>=24.0",
+]
+
+[project.scripts]
+summarizer-serve = "backend.app.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["backend*"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = [".venv", "frontend", "artifacts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.black]
+line-length = 100

@@ -1,0 +1,37 @@
+# English document-level path (the original notebook setup).
+# Place data/raw/cnn_dailymail/{train,validation,test}.csv first, or set
+# dataset_name: english_sample for a tiny offline smoke test.
+model_name: t5-small
+dataset_name: cnn_dailymail
+language: en
+train_split: train
+validation_split: validation
+test_split: test
+output_dir: artifacts/training/t5-cnn-dailymail
+max_train_samples: 2000
+max_eval_samples: 200
+max_input_length: 512
+max_target_length: 128
+num_train_epochs: 1
+per_device_train_batch_size: 8
+per_device_eval_batch_size: 8
+learning_rate: 0.0003
+weight_decay: 0.01
+warmup_ratio: 0.05
+gradient_accumulation_steps: 1
+fp16: false
+seed: 42
+save_total_limit: 2
+logging_steps: 50
+report_to: none
+early_stopping_patience: 1
+num_beams: 4
+length_penalty: 1.0
+no_repeat_ngram_size: 3
+tie_word_embeddings: true
+init_untied_from_encoder: true
+
+split: test
+limit: 100
+bertscore: true
+faithfulness: true

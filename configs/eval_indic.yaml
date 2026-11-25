@@ -1,0 +1,14 @@
+# Quick evaluation on the bundled Hindi sample (works with the demo backend or
+# a real fine-tuned checkpoint via --model-path).
+model_name: ai4bharat/IndicBARTSS
+dataset_name: indic_sample
+language: hi
+split: test
+limit: 6
+num_beams: 4
+length_penalty: 1.0
+no_repeat_ngram_size: 3
+max_target_length: 128
+bertscore: true
+faithfulness: true
+json_out: artifacts/evaluations/indic_sample_report.json

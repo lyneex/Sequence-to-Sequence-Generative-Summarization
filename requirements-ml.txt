@@ -1,0 +1,8 @@
+# Full ML stack for training/evaluating IndicBART / T5
+-r requirements.txt
+torch>=2.2
+transformers>=4.40
+datasets>=2.18
+sentencepiece>=0.2
+accelerate>=0.30
+bert-score>=0.3.13

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pip install -e .
+      - name: Lint
+        run: ruff check backend scripts
+      - name: Tests
+        run: pytest
+        env:
+          SUMM_MODEL_BACKEND: mock
+      - name: Smoke-test API
+        run: |
+          python -m uvicorn backend.app.main:app --port 8000 &
+          sleep 5
+          curl -fsS http://localhost:8000/api/v1/health
+          curl -fsS -X POST http://localhost:8000/api/v1/summarize \
+            -H "Content-Type: application/json" \
+            -d '{"text":"The Indian Space Research Organisation said on Friday that the Chandrayaan-3 mission is on schedule and all systems are healthy ahead of the planned lunar landing next week.","language":"en"}'
