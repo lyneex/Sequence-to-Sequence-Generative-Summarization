@@ -33,6 +33,7 @@ from backend.app.services.text_utils import (
     clean_text,
     compression_ratio,
     detect_language,
+    strip_generated_tokens,
     words,
 )
 
@@ -107,7 +108,7 @@ class HFSummarizer:
             # Some checkpoints only accept the fast tokenizer / no extra kwargs.
             self.tokenizer = AutoTokenizer.from_pretrained(self.checkpoint, **common)
 
-        self.model = AutoModelForSeq2SeqLM.from_pretrained(self.checkpoint, **common)
+        self.model = self._load_model(AutoModelForSeq2SeqLM, common)
 
         if self.settings.device == "auto":
             if torch.cuda.is_available():
@@ -134,6 +135,20 @@ class HFSummarizer:
         self._loaded = True
         log.info("Loaded %s (%s) on %s", self.checkpoint, self.kind, self.device)
 
+    def _load_model(self, model_cls: Any, common: dict[str, Any]) -> Any:
+        """Load with eager attention when available so attention maps work."""
+        kwargs = dict(common)
+        kwargs["attn_implementation"] = self.settings.attention_implementation
+        try:
+            return model_cls.from_pretrained(self.checkpoint, **kwargs)
+        except TypeError:
+            log.warning(
+                "Checkpoint %s rejected attn_implementation=%s; using the default.",
+                self.checkpoint,
+                self.settings.attention_implementation,
+            )
+            return model_cls.from_pretrained(self.checkpoint, **common)
+
     def _token_id(self, token: str) -> int | None:
         try:
             token_id = self.tokenizer._convert_token_to_id_with_added_voc(token)
@@ -145,6 +160,30 @@ class HFSummarizer:
         if unk is not None and token_id == unk:
             return None
         return int(token_id)
+
+    def _teacher_forced_attention(
+        self, input_ids: Any, attention_mask: Any, sequences: Any
+    ) -> AttentionReport:
+        """Exact cross-attention for the returned summary via one forward pass."""
+        import torch
+
+        try:
+            with torch.inference_mode():
+                output = self.model(
+                    input_ids=input_ids,
+                    attention_mask=attention_mask,
+                    decoder_input_ids=sequences[:, :-1],
+                    output_attentions=True,
+                    return_dict=True,
+                )
+            source_tokens = self.tokenizer.convert_ids_to_tokens(input_ids[0].tolist())
+            return aggregate_cross_attention([output.cross_attentions], source_tokens)
+        except Exception as exc:
+            return AttentionReport(
+                available=False,
+                method="decoder-cross-attention",
+                note=f"Cross-attention extraction failed: {type(exc).__name__}: {exc}",
+            )
 
     # -------------------------------------------------------------- generate
     def generate(
@@ -241,6 +280,12 @@ class HFSummarizer:
         decoded = self.tokenizer.batch_decode(
             sequences, skip_special_tokens=True, clean_up_tokenization_spaces=False
         )[0].strip()
+        decoded = strip_generated_tokens(decoded)
+        if return_attention and (attention is None or not attention.available):
+            # Beam search can return no per-step attentions (or sdpa may drop
+            # them). A teacher-forced pass over the chosen summary gives an exact
+            # cross-attention map for the text we actually return.
+            attention = self._teacher_forced_attention(input_ids, attention_mask, sequences)
         input_tokens = int(input_ids.shape[-1])
         output_tokens = int(sequences.shape[-1])
         return BackendResult(

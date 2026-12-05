@@ -147,7 +147,20 @@ class ExtractiveSummarizer:
         parts = text.split()
         if len(parts) <= max_words:
             return text
-        return " ".join(parts[:max_words]).rstrip(",;:–—-") + "…"
+        head = " ".join(parts[:max_words])
+        # Prefer ending on a clause boundary so the demo summary does not stop
+        # mid-phrase; fall back to a word boundary when that would cut too much.
+        boundary = max(
+            head.rfind("।"),
+            head.rfind("."),
+            head.rfind(","),
+            head.rfind(";"),
+            head.rfind("–"),
+            head.rfind("—"),
+        )
+        if boundary >= int(len(head) * 0.55):
+            head = head[:boundary]
+        return head.rstrip(",;:–—- ") + "…"
 
     @staticmethod
     def _finalize(sentences: list[str], language: str) -> str:

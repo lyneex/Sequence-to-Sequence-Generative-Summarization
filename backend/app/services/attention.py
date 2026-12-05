@@ -7,6 +7,7 @@ lexical-salience map so the UI still has something meaningful to show.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable
 from typing import Any
@@ -14,6 +15,8 @@ from typing import Any
 from backend.app.schemas.summarization import AttentionReport, AttentionToken
 from backend.app.services.stopwords import stopwords
 from backend.app.services.text_utils import words
+
+_CONTROL_TOKEN_RE = re.compile(r"^<[^>]+>$")
 
 
 def lexical_attention(text: str, language: str = "en", top_k: int = 60) -> AttentionReport:
@@ -90,13 +93,28 @@ def aggregate_cross_attention(
         )
 
     length = min(len(weights), len(source_tokens))
+    # Language tags and EOS/pad tokens carry no lexical content, yet they often
+    # absorb a large share of the cross-attention mass. Drop them and renormalise
+    # over the real source tokens so the attribution view is meaningful.
+    kept = [
+        index
+        for index in range(length)
+        if not _CONTROL_TOKEN_RE.match(source_tokens[index].strip())
+    ]
+    if not kept:
+        return AttentionReport(
+            available=False,
+            method="decoder-cross-attention",
+            note="No non-special source tokens were attended.",
+        )
+    kept_mass = sum(float(weights[index]) for index in kept) or 1.0
     scored = [
         AttentionToken(
             token=_display_token(source_tokens[index]),
-            weight=round(float(weights[index]), 4),
+            weight=round(float(weights[index]) / kept_mass, 4),
             index=index,
         )
-        for index in range(length)
+        for index in kept
     ]
     scored = [item for item in scored if item.token.strip()]
     if not scored:

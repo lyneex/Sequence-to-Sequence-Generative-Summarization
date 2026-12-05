@@ -153,13 +153,17 @@ def test_experiments_endpoint(client: TestClient):
     assert analysis.json()["status"] in {"unavailable", "partial", "completed"}
 
 
-def test_training_status_and_guard(client: TestClient):
+def test_training_status_and_guard(client: TestClient, monkeypatch):
     status = client.get("/api/v1/training/status")
     assert status.status_code == 200
     assert status.json()["enabled"] is True
 
+    # Force the "ML stack missing" branch so the test is independent of whether
+    # torch/transformers happen to be installed on the machine running the suite.
+    monkeypatch.setattr(
+        "backend.app.api.routes.training.hf_stack_available", lambda: False
+    )
     response = client.post("/api/v1/training/jobs", json={"language": "hi"})
-    # torch is not installed in the test environment -> feature guard.
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "feature_disabled"
 

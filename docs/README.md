@@ -3,6 +3,7 @@
 | Document | What it covers |
 |---|---|
 | [report.md](report.md) | Academic report: theory, data, model, decoding, metrics, results, vocabulary sharing, hallucination, limitations, references |
+| [report.tex](report.tex) | LaTeX version of the academic report (XeLaTeX/LuaLaTeX, Times New Roman, 1.5 spacing, chapter headers) |
 | [architecture.md](architecture.md) | Repository layout, request lifecycle, services, configuration, persistence, frontend, failure modes, testing, deployment |
 | [api.md](api.md) | Every endpoint with request/response examples and client snippets |
 | [objectives.md](objectives.md) | Requirement traceability: what is implemented, how it was verified, what needs a GPU |

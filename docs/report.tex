@@ -1,0 +1,1081 @@
+% =====================================================================
+%  Project 19 -- Abstractive Summarization with IndicBART
+%  Academic report (LaTeX source)
+%
+%  IMPORTANT: this document is configured for pdfLaTeX. Devanagari spans
+%  are wrapped in \dev{...}, which uses the CJKutf8 package. CJKutf8 is
+%  designed for CJK scripts, so Devanagari rendering is approximate.
+%
+%      pdflatex report.tex
+%      pdflatex report.tex        (second pass for the table of contents)
+%
+%  The body font is Times (newtxtext/newtxmath).
+%
+%  Screenshots are optional. Put them in docs/figures/ with the names
+%  used in Section 5.4 (playground.png, evaluation.png). If a file is
+%  missing, a labelled placeholder box is printed instead of an error.
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[utf8]{inputenc}
+\usepackage{babel}
+\usepackage{CJKutf8}
+
+\newcommand{\dev}[1]{%
+  \begin{CJK}{UTF8}{gbsn}#1\end{CJK}%
+}
+
+\usepackage[a4paper,left=1in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0.35em}
+\captionsetup{font=small,labelfont=bf,justification=justified}
+\setlist[itemize]{topsep=2pt,itemsep=2pt,parsep=0pt}
+\setlist[enumerate]{topsep=2pt,itemsep=2pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.18}
+
+% ---------------------------------------------------------------------
+% Headers: "Chapter N: Title" on the left, project name on the right,
+% page number centred at the bottom.
+% ---------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\leftmark}
+\fancyhead[R]{\small\itshape Indic Summarization Studio}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{Chapter\ \thechapter:\ #1}{}}
+
+% Chapter opening pages normally use the "plain" style; keep the same
+% header there so every page of a chapter is labelled consistently.
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\small\itshape\leftmark}%
+  \fancyhead[R]{\small\itshape Indic Summarization Studio}%
+  \fancyfoot[C]{\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% Screenshot helper: prints a placeholder instead of failing to compile
+% when the image has not been captured yet.
+\newcommand{\screenshot}[3][1.0]{%
+  \IfFileExists{#2}{%
+    \includegraphics[width=#1\linewidth]{#2}%
+  }{%
+    \fbox{\parbox[c][6.5cm][c]{0.92\linewidth}{%
+      \centering\itshape Screenshot not found: \texttt{#2}\\[4pt]
+      #3}}%
+  }%
+}
+
+% ---------------------------------------------------------------------
+\begin{document}
+
+% ============================ TITLE PAGE =============================
+\begin{titlepage}
+  \centering
+  \vspace*{1.2cm}
+
+  {\large\scshape Project 19 \par}
+  \vspace{0.6cm}
+  \rule{\linewidth}{0.8pt}\\[0.5cm]
+  {\LARGE\bfseries Abstractive Text Summarization\\[0.25cm]
+   with IndicBART\par}
+  \vspace{0.35cm}
+  {\Large Sequence-to-Sequence Generation, Beam Search,\\
+   ROUGE/BERTScore Evaluation and Factual-Consistency Auditing\par}
+  \vspace{0.5cm}
+  \rule{\linewidth}{0.8pt}
+
+  \vspace{1.4cm}
+  {\large A Technical Report Submitted in Partial Fulfilment\\
+   of the Requirements of the Project Work\par}
+
+  \vspace{1.6cm}
+  {\large\bfseries Submitted by\par}
+  \vspace{0.3cm}
+  {\large [Student Name]\quad --\quad [Roll Number]\par}
+
+  \vspace{1.2cm}
+  {\large\bfseries Under the Guidance of\par}
+  \vspace{0.3cm}
+  {\large [Supervisor Name]\par}
+
+  \vfill
+  {\large Department of Computer Science and Engineering\par}
+  \vspace{0.2cm}
+  {\large [Institute Name]\par}
+  \vspace{0.4cm}
+  {\large November 2026\par}
+\end{titlepage}
+
+% ============================= ABSTRACT ==============================
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{Abstract}
+
+Automatic text summarization condenses a source document into a shorter text that
+preserves its salient information. This project converts an existing notebook, which
+fine-tuned \texttt{t5-small} on CNN/DailyMail, into a complete and reproducible
+summarization system for Indic languages. The core model is IndicBART, a multilingual
+encoder--decoder pre-trained on eleven Indic languages and English and fine-tuned on the
+IndicNLG \emph{MultiIndicSentenceSummarizationSS} corpus. Generation uses beam search with
+a GNMT length penalty and no-repeat n-gram blocking. Quality is measured with
+ROUGE-1/2/L, computed with a Unicode-aware tokenizer, and with BERTScore. Two additional
+objectives are addressed: a quantitative study of vocabulary sharing through subword
+fertility, unknown-token rate and cross-lingual overlap, and a factual-consistency audit
+that flags unsupported numbers, entities and negations in a generated summary. The system
+is delivered as a FastAPI backend and a dependency-free web frontend, and it is validated
+by an automated test suite and an end-to-end evaluation report. All reported numbers are
+explicitly labelled as published, measured or smoke-test values.
+
+\vspace{0.6cm}
+\noindent\textbf{Keywords:} abstractive summarization, IndicBART, IndicNLG, sequence-to-sequence,
+beam search, length penalty, ROUGE, BERTScore, hallucination, factual consistency.
+
+% ======================== TABLE OF CONTENTS ==========================
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
+\markboth{Table of Contents}{Table of Contents}
+\tableofcontents
+
+% ========================== MAIN MATTER ==============================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =====================================================================
+\chapter{Introduction}
+% =====================================================================
+
+\section{Background}
+
+The volume of text produced every day -- news articles, government notifications,
+scientific abstracts and social-media posts -- far exceeds the time available to read it.
+Automatic summarization addresses this gap by producing a shorter text that retains the
+important content of the source. The task is one of the oldest in natural language
+processing, but the arrival of the Transformer architecture and of large pre-trained
+encoder--decoder models has moved the state of the art from sentence selection to genuine
+text generation.
+
+For Indic languages the problem is more acute than for English. Eleven major languages of
+the Indian subcontinent are written in nine different scripts, morphological variation is
+high, and labelled summarization data is scarce and unevenly distributed. A monolingual
+model trained per language would overfit the smaller corpora. Multilingual pre-training is
+therefore not a convenience but a requirement: parameters and subword units learned from
+Hindi can support Marathi, and Bengali can support Assamese.
+
+This project began as a notebook that fine-tuned \texttt{t5-small} on the English
+CNN/DailyMail corpus. That notebook demonstrated the mechanics of sequence-to-sequence
+summarization but had four limitations: it was tied to a single high-resource language, it
+had no service interface, it evaluated with an ASCII-only ROUGE tokenizer, and it made no
+attempt to detect hallucination. The present work rebuilds it as a complete system around
+IndicBART and the IndicNLG benchmark, while preserving the English document path.
+
+\section{Problem Statement}
+
+Given a source text $x$, the system must produce a summary $y$ that is shorter than $x$,
+fluent, non-redundant and factually supported by $x$:
+\begin{equation}
+  \hat{y} \;=\; \arg\max_{y}\; P_{\theta}(y \mid x).
+\end{equation}
+For the sentence-level Indic corpus the source is one or two sentences and the target is a
+headline-style compression. For the English document path the source is a long article and
+the target is a multi-sentence highlight block.
+
+Three concrete problems follow from this formulation.
+
+\begin{enumerate}
+  \item \textbf{Generation quality.} A decoder can emit any token in its vocabulary, so the
+        output may be fluent yet wrong. Maximising likelihood does not guarantee that the
+        summary is supported by the source.
+  \item \textbf{Evaluation validity.} The widely used \texttt{rouge-score} package
+        tokenises with the regular expression \texttt{[a-z0-9]+}. Applied to Devanagari,
+        Bengali or Tamil text it deletes every token, and a correct summary receives a
+        ROUGE score of zero. Any Indic result produced this way is meaningless.
+  \item \textbf{Reproducibility.} A notebook that depends on a local Kaggle download, an
+        unversioned checkpoint and a GPU cannot be re-run by an examiner. The system must
+        degrade gracefully to a deterministic backend so that every code path remains
+        testable without a multi-gigabyte download.
+\end{enumerate}
+
+\section{Objectives}
+
+The project has four objectives, each mapped to a concrete component of the repository.
+
+\begin{enumerate}
+  \item \textbf{Fine-tune a sequence-to-sequence model for Indic summarization.}
+        IndicBART is fine-tuned on \emph{MultiIndicSentenceSummarizationSS} through a
+        Hugging Face \texttt{Seq2SeqTrainer} script, exposed by a training API and a
+        training page. The released fine-tuned checkpoint is the default inference model.
+  \item \textbf{Measure the impact of vocabulary sharing on generation quality.}
+        Subword fertility, unknown-token rate and cross-lingual overlap are measured for a
+        shared multilingual vocabulary and for an English-centric vocabulary, and a
+        tied-versus-untied embedding protocol is provided for the training-level comparison.
+  \item \textbf{Ensure factual consistency between source and summary.}
+        Every generated summary is audited for unsupported numbers, named entities,
+        content terms and negation polarity, with an optional multilingual NLI entailment
+        signal.
+  \item \textbf{Validate quality with ROUGE and BERTScore.}
+        ROUGE-1/2/L is computed with a Unicode-aware tokenizer, BERTScore with a
+        multilingual encoder, and every result is persisted as JSON and Markdown.
+\end{enumerate}
+
+\section{Scope of the Project}
+
+The system covers the eleven languages of the IndicNLG sentence-summarization corpus
+(Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and
+Telugu) plus an English document path based on T5. It provides single, batch and
+comparative summarization, dataset preview, offline evaluation, persisted reports, a
+vocabulary experiment harness and a training job manager.
+
+The following items are explicitly outside the scope of the executed experiments. Full
+GPU fine-tuning of all eleven languages was not performed in this environment; the
+training pipeline is implemented and tested but the tied-versus-untied ROUGE comparison is
+reported as pending rather than invented. Neural BERTScore requires the optional ML
+dependencies and is replaced, when they are absent, by an explicitly labelled surface
+proxy. The bundled synthetic corpora exist to exercise the pipeline and are never used to
+claim model quality.
+
+% =====================================================================
+\chapter{Literature Review}
+% =====================================================================
+
+\section{Extractive versus Abstractive Summarization}
+
+Summarization methods fall into two families. \emph{Extractive} methods select spans from
+the source; \emph{abstractive} methods generate new tokens. The trade-off is fundamental
+and is summarised in Table~\ref{tab:ext-abs}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Extractive and abstractive summarization compared.}
+  \label{tab:ext-abs}
+  \begin{tabular}{@{}p{0.22\linewidth}p{0.33\linewidth}p{0.33\linewidth}@{}}
+    \toprule
+    \textbf{Property} & \textbf{Extractive} & \textbf{Abstractive} \\
+    \midrule
+    Output units      & copied source spans & newly generated tokens \\
+    Faithfulness      & high by construction & not guaranteed \\
+    Fluency           & can be disjointed when spans are stitched & usually higher for a strong model \\
+    Compression       & limited by sentence granularity & arbitrary \\
+    Typical failure   & redundant or incoherent selection & hallucination, omission, entity swap \\
+    Training signal   & sentence scoring or reinforcement learning & maximum likelihood \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Classical extractive systems score sentences with position, TF-IDF, centroid similarity or
+graph centrality (TextRank) and then select a non-redundant subset. See et al.\
+\cite{see2017get} combined a pointer mechanism with a coverage loss to reduce repetition,
+which remains a strong baseline. Abstractive systems, in contrast, learn the conditional
+distribution $P_\theta(y \mid x)$ directly. Because the decoder can emit any token, the
+model can produce a summary that is fluent but unsupported by the source -- the
+hallucination problem studied by Maynez et al.\ \cite{maynez2020faithfulness}.
+
+This project implements abstractive generation with IndicBART and keeps an extractive
+baseline. The baseline is used in two ways: as a comparison arm in the API, and as the
+deterministic fallback when the neural stack is unavailable. The contrast makes the failure
+modes of each family measurable instead of merely asserted.
+
+\section{Sequence-to-Sequence Models and Attention}
+
+The Transformer \cite{vaswani2017attention} replaced recurrence with self-attention. An
+encoder block maps a sequence of hidden states $H$ to queries, keys and values through
+learned projections $Q = HW_Q$, $K = HW_K$ and $V = HW_V$, and computes
+\begin{equation}
+  \mathrm{Attn}(Q,K,V) = \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right)V,
+\end{equation}
+where $M$ is an additive mask. The encoder masks padding only, so every source token can
+attend to every other source token. The decoder adds a causal mask, so position $t$ can
+attend only to positions $\le t$ and generation remains autoregressive.
+
+BART \cite{lewis2020bart} combines a bidirectional encoder with an autoregressive decoder
+and is pre-trained by denoising: spans of the input are corrupted and the model learns to
+reconstruct them. This objective is closer to summarization than causal language modelling
+because it requires compressing and rewriting an existing text. T5 \cite{raffel2020t5}
+casts every task as text-to-text and provides the English document path used here.
+
+\section{Multilingual and Indic Sequence-to-Sequence Models}
+
+IndicBART \cite{dabre2022indicbart} applies the BART recipe to eleven Indic languages and
+English. It is deliberately compact: six encoder layers, six decoder layers, a model width
+of 1024, sixteen attention heads and a 64{,}000-entry SentencePiece vocabulary (64{,}015
+with the added language tags). The
+original work argues that a model focused on a family of related languages can be
+competitive with much larger general-purpose models while remaining cheap to serve.
+
+Language control is explicit. The source is formatted as
+\begin{center}
+  \texttt{<source sentence> </s> <2xx>}
+\end{center}
+and decoding starts from the target-language tag \texttt{<2yy>}, supplied as the decoder
+start token. For same-language summarization $xx = yy$. The \texttt{SS} variant used in
+this project keeps each language in its native script; the non-\texttt{SS} variant
+transliterates to Devanagari and would require a mapping back, which introduces avoidable
+errors.
+
+IndicNLG \cite{kumar2022indicnlg} released the corpus and the reference checkpoints used
+here. The sentence-summarization task is derived from IndicHeadlineGeneration and pairs one
+or two source sentences with a headline-style target.
+
+\section{Datasets and ROUGE Evaluation}
+
+ROUGE \cite{lin2004rouge} measures n-gram overlap between a candidate and one or more
+references. ROUGE-1 uses unigrams and captures content overlap; ROUGE-2 uses bigrams and
+captures local phrasing; ROUGE-L uses the longest common subsequence and captures ordering
+without requiring contiguity. The F-measure for an n-gram order is
+\begin{equation}
+  F_{\text{ngram}} = \frac{(1+\beta^2)\,P\,R}{R + \beta^2 P},
+  \qquad \beta = 1 .
+\end{equation}
+
+ROUGE is cheap, reproducible and well understood, which is why it remains the standard
+benchmark metric. It is also blind to meaning: a summary that changes one number keeps a
+high ROUGE score while becoming factually false. BERTScore \cite{zhang2020bertscore}
+partially addresses this by matching contextual embeddings with greedy cosine similarity,
+\begin{equation}
+  P = \frac{1}{|c|}\sum_{t \in c} \max_{u \in r} \cos(\mathbf{h}_t, \mathbf{h}_u),
+  \qquad
+  R = \frac{1}{|r|}\sum_{u \in r} \max_{t \in c} \cos(\mathbf{h}_u, \mathbf{h}_t),
+  \qquad
+  F = \frac{2PR}{P+R},
+\end{equation}
+and therefore rewards paraphrase that n-gram overlap penalises. Neither metric verifies
+factual support, which motivates the separate consistency audit described in
+Chapter~\ref{ch:design}.
+
+% =====================================================================
+\chapter{System Design and Methodology}
+\label{ch:design}
+% =====================================================================
+
+\section{Overview of the Proposed System}
+
+The system is a three-tier application. A dependency-free single-page frontend in the
+browser calls a FastAPI backend, which orchestrates a set of services: model loading and
+generation, metrics, faithfulness auditing, dataset access, evaluation, vocabulary
+experiments and training jobs. Neural inference is optional; when PyTorch or the checkpoint
+is unavailable, the same API serves a deterministic extractive backend so that the
+interface, the evaluation harness and the report pipeline remain fully functional.
+
+Figure~\ref{fig:pipeline} describes the data flow of a single summarization request.
+
+\begin{figure}[H]
+  \centering
+  \fbox{\parbox{0.94\linewidth}{\centering\small
+  \textbf{Source text} $\rightarrow$ normalise Unicode $\rightarrow$ append
+  \texttt{</s> <2xx>} $\rightarrow$ tokenise \\
+  $\rightarrow$ \textbf{IndicBART encoder} (6 layers, self-attention) \\
+  $\rightarrow$ \textbf{decoder} (6 layers: masked self-attention + cross-attention)
+  $\rightarrow$ beam search with length penalty \\
+  $\rightarrow$ decode and strip control tags $\rightarrow$ \textbf{summary} \\
+  $\rightarrow$ ROUGE/BERTScore + factual-consistency audit $\rightarrow$ JSON response
+  and persisted report}}
+  \caption{End-to-end processing pipeline for one request.}
+  \label{fig:pipeline}
+\end{figure}
+
+\section{System Architecture}
+
+Table~\ref{tab:components} lists the architectural components and their responsibilities.
+The separation is deliberate: the frontend contains no model logic, and the services
+contain no HTTP logic, so each layer can be tested independently.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Architectural components.}
+  \label{tab:components}
+  \begin{tabular}{@{}p{0.26\linewidth}p{0.64\linewidth}@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Responsibility} \\
+    \midrule
+    Frontend (vanilla ES modules) & Six pages: playground, evaluation, experiments,
+      training, datasets, about. Hash routing, fetch wrapper, no build step. \\
+    API (FastAPI) & Validation, error envelopes, OpenAPI documentation, static hosting. \\
+    Services & Summarizer, metrics, faithfulness, extractive baseline, attention
+      aggregation, evaluation, vocabulary experiment. \\
+    Model layer & Hugging Face checkpoint loading, tokenisation, beam search, optional
+      cross-attention extraction. \\
+    Persistence & JSON and Markdown reports under \texttt{artifacts/}; bundled samples
+      under \texttt{data/}. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Working Methodology}
+
+A request passes through the following stages.
+
+\begin{enumerate}
+  \item The client posts the source text, the language code, the model identifier and the
+        decoding parameters to \texttt{/api/v1/summarize}.
+  \item Pydantic validates the payload; an unsupported language or an out-of-range decoding
+        parameter is rejected with a structured error before any model work begins.
+  \item The text is normalised to Unicode NFC, control characters are removed and
+        whitespace is collapsed. Indic combining marks are preserved.
+  \item The language tag is appended and the input is tokenised with
+        \texttt{add\_special\_tokens=False}, because the tags are already literal text.
+  \item The model generates with beam search, a GNMT-style length penalty and no-repeat
+        trigram blocking.
+  \item The decoded string is stripped of residual control tags such as \texttt{<2hi>} and
+        \texttt{</s>}, which are added tokens and are not always removed by
+        \texttt{skip\_special\_tokens}.
+  \item If requested, ROUGE against a reference, BERTScore and the factual-consistency
+        audit are computed, and cross-attention is aggregated over decoder steps, layers
+        and heads.
+  \item The response is returned as JSON; evaluation runs additionally persist a report in
+        both JSON and Markdown.
+\end{enumerate}
+
+\section{Dataset Construction and Preprocessing}
+
+The primary corpus is \emph{IndicSentenceSummarization} from the IndicNLG suite. It
+contains approximately 431{,}000 examples across eleven languages, with fields
+\texttt{id}, \texttt{input}, \texttt{target} and \texttt{url}, and splits
+\texttt{train}, \texttt{validation} and \texttt{test}. Table~\ref{tab:data} reports the
+split sizes. The distribution is highly uneven: Hindi has 78{,}876 training rows while
+Malayalam has 2{,}855. This imbalance motivates the multilingual approach and also means
+that per-language estimates have very different variance.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{IndicSentenceSummarization split sizes.}
+  \label{tab:data}
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    \textbf{Language} & \textbf{Code} & \textbf{Train} & \textbf{Validation} & \textbf{Test} \\
+    \midrule
+    Assamese  & as & 10{,}812 & 5{,}232 & 5{,}452 \\
+    Bengali   & bn & 17{,}035 & 2{,}355 & 2{,}384 \\
+    Gujarati  & gu & 54{,}788 & 8{,}720 & 8{,}460 \\
+    Hindi     & hi & 78{,}876 & 16{,}935 & 16{,}835 \\
+    Kannada   & kn & 61{,}220 & 9{,}024 & 1{,}485 \\
+    Malayalam & ml & 2{,}855 & 1{,}520 & 1{,}580 \\
+    Marathi   & mr & 27{,}066 & 3{,}249 & 3{,}309 \\
+    Odia      & or & 12{,}065 & 1{,}539 & 1{,}440 \\
+    Punjabi   & pa & 31{,}630 & 4{,}004 & 3{,}967 \\
+    Tamil     & ta & 23{,}098 & 2{,}874 & 2{,}948 \\
+    Telugu    & te & 7{,}119 & 878 & 862 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three preprocessing decisions matter. First, the source and target are kept in their native
+scripts, so the \texttt{SS} checkpoint is used throughout. Second, the source is suffixed
+with \texttt{</s> <2xx>} exactly as in the reference implementation; omitting the tag
+produces output in the wrong language or in the wrong script. Third, the English document
+path uses a \texttt{summarize: } prefix and \texttt{t5-small}, matching the original
+notebook, so the two paths remain comparable in structure while using different
+checkpoints.
+
+The repository also ships small synthetic corpora for Hindi, Bengali, Tamil, Marathi,
+Telugu and English. They are generated deterministically, contain no real news, and exist
+only so that every endpoint works offline. They are never used to claim model quality.
+
+\section{Encoder--Decoder Attention and Cross-Attention}
+
+The encoder stack is bidirectional. For layer input $H$, self-attention is computed with a
+padding mask only, so information can flow in both directions and each source token is
+represented in the context of the whole sentence.
+
+The decoder stack has three sub-layers per block: masked self-attention, cross-attention
+and a position-wise feed-forward network, each wrapped in a residual connection and layer
+normalisation. Cross-attention is the component that makes summarization possible: the
+decoder queries the encoder,
+\begin{equation}
+  Q = H_{\text{dec}} W_Q, \qquad
+  K = H_{\text{enc}} W_K, \qquad
+  V = H_{\text{enc}} W_V,
+\end{equation}
+\begin{equation}
+  \mathrm{CrossAttn}(H_{\text{dec}}, H_{\text{enc}})
+  = \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right) V .
+\end{equation}
+The resulting distribution is a soft alignment from each generated token to the source
+tokens. It is the natural place to audit \emph{what the model looked at} when it wrote a
+number or an entity, and the playground exposes it as a per-token attribution view.
+
+Two implementation details are worth recording. First, PyTorch's scaled-dot-product
+attention implementation silently disables \texttt{output\_attentions}; the system therefore
+loads checkpoints with the eager implementation by default, configurable through
+\texttt{SUMM\_ATTENTION\_IMPLEMENTATION}. Second, beam search can return no per-step
+attentions, so when attention is requested the service performs a teacher-forced forward
+pass over the chosen summary and aggregates the cross-attention tensors across layers and
+heads. This guarantees an exact map for the text actually returned. Control tokens such as
+\texttt{<2hi>}, \texttt{</s>} and \texttt{<pad>} are excluded from the attribution view and
+the remaining weights are renormalised, because these tags routinely absorb a large share
+of the attention mass and would otherwise dominate the top-attended spans.
+
+\section{Beam Search and Length Penalty}
+
+Greedy decoding selects $\arg\max_w P(w \mid y_{<t}, x)$ at every step. It is fast but
+myopic: a locally likely token can make the remainder of the sentence unlikely. Beam search
+keeps the $k$ highest-scoring prefixes and expands each of them at every step,
+\begin{equation}
+  \mathcal{B}_t = \operatorname*{top\text{-}k}_{y_{1:t}}\;
+  \sum_{i=1}^{t} \log P_\theta(y_i \mid y_{<i}, x).
+\end{equation}
+A hypothesis moves to the finished set when it emits the end-of-sequence token, and the
+search stops when $k$ complete hypotheses exist or the maximum length is reached. The cost
+is $O(k \cdot |V| \cdot L)$ per step against $O(|V| \cdot L)$ for greedy decoding; with
+$k = 4$ or $5$ the overhead is small and the quality gain on summarization is consistent.
+
+Raw log-probability sums favour short outputs, because every additional token multiplies in
+a probability below one. Without correction, summaries collapse to a few safe words. The
+GNMT length penalty \cite{wu2016gnmt} normalises the score by length,
+\begin{equation}
+  \mathrm{score}(y) = \frac{\log P_\theta(y \mid x)}{\mathrm{lp}(y)},
+  \qquad
+  \mathrm{lp}(y) = \left(\frac{5 + |y|}{6}\right)^{\alpha}.
+\end{equation}
+The exponent $\alpha$ controls the bias: $\alpha = 0$ gives the pure average
+log-probability, $\alpha = 1$ reproduces standard GNMT behaviour, values above one favour
+longer summaries and values below one favour shorter ones. The released IndicBART example
+uses $k = 5$, $\alpha = 0.8$ and a maximum length of 20 tokens. The system exposes
+$\alpha \in [0, 4]$ with a default of 1.0 and a maximum length of 128 tokens, so the same
+code path handles headline-style sentences and longer documents.
+
+Repetition is controlled by no-repeat n-gram blocking with a default trigram size: a token
+that would complete an already generated trigram receives a logit of $-\infty$. A
+conventional repetition penalty is also exposed but defaults to 1.0 (disabled), because
+aggressive penalties distort Indic morphology, where repeated suffixes are normal.
+
+% =====================================================================
+\chapter{Implementation}
+% =====================================================================
+
+\section{Tools and Technologies Used}
+
+Table~\ref{tab:stack} lists the stack. The choice of a dependency-free frontend is
+pragmatic: the project must run on an examiner's machine without Node.js, so the interface
+is written in standard ES modules and served as static files by the same FastAPI process.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Tools and technologies.}
+  \label{tab:stack}
+  \begin{tabular}{@{}p{0.28\linewidth}p{0.60\linewidth}@{}}
+    \toprule
+    \textbf{Component} & \textbf{Technology} \\
+    \midrule
+    Language & Python 3.13 (backend, scripts), JavaScript ES2022 (frontend) \\
+    API & FastAPI, Pydantic v2, Uvicorn \\
+    Modelling & Hugging Face Transformers, PyTorch (CPU wheel) \\
+    Metrics & \texttt{rouge-score} with a custom Unicode tokenizer, \texttt{bert-score} \\
+    Frontend & Vanilla ES modules, hash routing, hand-written CSS \\
+    Testing & pytest, httpx, ruff \\
+    Packaging & pyproject.toml, requirements files, Dockerfile, docker-compose \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Project Structure}
+
+The repository is organised so that each concern has exactly one home.
+
+\begin{verbatim}
+NLP/
+|-- backend/
+|   |-- app/
+|   |   |-- api/routes/        summarize, evaluate, datasets,
+|   |   |                      experiments, training, system
+|   |   |-- core/              config, languages, errors, logging
+|   |   |-- ml/                train.py, evaluate.py,
+|   |   |                      vocab_experiment.py
+|   |   |-- schemas/           Pydantic request/response models
+|   |   `-- services/          summarizer, metrics, faithfulness,
+|   |                          extractive, attention, evaluation
+|   `-- tests/                 50 automated tests
+|-- frontend/
+|   |-- index.html
+|   `-- src/                   api.js, router.js, utils.js, pages/
+|-- configs/                   indicbart_ss, t5_cnn, eval_indic,
+|                              quickstart_demo
+|-- scripts/                   download_data, train, evaluate,
+|                              vocab_experiment, make_sample_data
+|-- data/                      raw/ and bundled samples/
+|-- docs/                      report.md, report.tex, architecture,
+|                              api, objectives, results/
+|-- notebooks/                 original notebook (preserved)
+|-- artifacts/                 checkpoints, evaluations, experiments
+|-- Dockerfile, docker-compose.yml, Makefile
+`-- README.md, pyproject.toml, requirements*.txt
+\end{verbatim}
+
+\section{Main Processing Steps}
+
+The implementation follows the pipeline of Section~3.3, with explicit failure handling at
+each boundary.
+
+\begin{enumerate}
+  \item \textbf{Model resolution.} The requested identifier is mapped to a checkpoint:
+        \texttt{indicbart} to \texttt{ai4bharat/MultiIndicSentenceSummarizationSS},
+        \texttt{t5} to the configured English checkpoint, and \texttt{extractive} or
+        \texttt{mock} to the dependency-free backends. A per-process cache prevents
+        reloading the checkpoint on every request.
+  \item \textbf{Tokenisation.} The source is tokenised with the checkpoint's own
+        tokenizer; the decoder start token is resolved through the added-vocabulary lookup
+        so that language tags are not mapped to \texttt{<unk>}.
+  \item \textbf{Generation.} Beam search runs under \texttt{torch.inference\_mode()} with
+        the configured beam width, length penalty, minimum and maximum length, and n-gram
+        blocking. Deterministic settings are the default.
+  \item \textbf{Post-processing.} Control tags are stripped, whitespace is normalised and
+        the summary is measured for character length, token count and compression ratio.
+  \item \textbf{Evaluation.} ROUGE uses a Unicode-aware tokenizer; BERTScore uses a
+        multilingual encoder when available. If the optional dependency is missing, the
+        response carries \texttt{is\_proxy = true} and a human-readable note; it is never
+        presented as a neural score.
+  \item \textbf{Faithfulness.} Numbers in the summary must occur in the source, Latin-script
+        entities and acronyms must be supported, content terms are matched with
+        morphology-tolerant prefix comparison, and a summary-only negation is flagged.
+  \item \textbf{Persistence.} Evaluation runs write JSON and Markdown under
+        \texttt{artifacts/evaluations/}, and the Markdown is rendered directly by the
+        frontend.
+\end{enumerate}
+
+\section{Web Application}
+
+The frontend is a single-page application with six routes, listed in
+Table~\ref{tab:routes}. Navigation is hash-based, so no server-side rewrite rules are
+needed and the same build works when the files are opened from any static host.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Frontend routes and their purpose.}
+  \label{tab:routes}
+  \begin{tabular}{@{}llp{0.50\linewidth}@{}}
+    \toprule
+    \textbf{Route} & \textbf{Page} & \textbf{Purpose} \\
+    \midrule
+    \texttt{\#/playground}   & Playground   & Summarize, compare backends, inspect attention and faithfulness \\
+    \texttt{\#/evaluation}   & Evaluation   & Score a dataset split and read persisted reports \\
+    \texttt{\#/experiments}  & Vocabulary   & Run tokenizer analysis and compare tied/untied runs \\
+    \texttt{\#/training}     & Training     & Launch and monitor fine-tuning jobs \\
+    \texttt{\#/datasets}     & Datasets     & Browse corpora, languages and preview rows \\
+    \texttt{\#/about}        & About        & Objectives, architecture and report links \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The backend exposes versioned endpoints under \texttt{/api/v1}: \texttt{summarize},
+\texttt{summarize/batch}, \texttt{summarize/compare}, \texttt{evaluations},
+\texttt{datasets}, \texttt{experiments}, \texttt{training} and \texttt{system}. Interactive
+documentation is generated at \texttt{/api/docs}. Errors use a single envelope with a
+machine-readable \texttt{code}, a human-readable \texttt{message} and optional
+\texttt{details}, so the frontend can render failures consistently.
+
+\section{How the System is Executed}
+
+The project runs in two modes. Mock mode requires only the base requirements and is the
+recommended way to demonstrate the interface; neural mode additionally requires the ML
+requirements and downloads the checkpoint on first use.
+
+\begin{verbatim}
+# 1. Install (base requirements, no GPU needed)
+python -m pip install -r requirements-dev.txt
+
+# 2. Start the API and the frontend on one port
+python -m backend.app --host 127.0.0.1 --port 8123
+
+# 3. Open the studio
+#    http://127.0.0.1:8123/#/playground
+\end{verbatim}
+
+Neural inference is enabled by installing the ML requirements and selecting the
+\texttt{indicbart} backend:
+
+\begin{verbatim}
+python -m pip install -r requirements-ml.txt
+$env:SUMM_MODEL_BACKEND = "hf"
+python -m backend.app --host 127.0.0.1 --port 8123
+\end{verbatim}
+
+Offline evaluation, vocabulary analysis and fine-tuning are run from the command line:
+
+\begin{verbatim}
+python -m backend.app.ml.evaluate --config configs/quickstart_demo.yaml \
+    --backend mock --dataset indic_sample --language hi --split test --limit 6
+
+python -m backend.app.ml.vocab_experiment --config configs/eval_indic.yaml
+
+python -m backend.app.ml.train --config configs/indicbart_ss.yaml
+\end{verbatim}
+
+To capture the screenshots used in Section~5.4, open the playground, load a sample,
+select Hindi and press \emph{Summarize}; then open the evaluation page, run the bundled
+sample split and open the generated Markdown report. Any screenshot tool may be used; on
+Windows, \texttt{Win + Shift + S} copies a region to the clipboard. Save the images as
+\texttt{docs/figures/playground.png} and \texttt{docs/figures/evaluation.png} before
+compiling this report.
+
+% =====================================================================
+\chapter{Results and Discussion}
+% =====================================================================
+
+\section{Experimental Setup}
+
+Two kinds of evidence are reported, and they are kept strictly separate.
+
+\begin{itemize}
+  \item \textbf{Published} scores are quoted from the model card of
+        \texttt{ai4bharat/MultiIndicSentenceSummarizationSS} \cite{kumar2022indicnlg} and
+        were produced by the authors on the official test splits.
+  \item \textbf{Measured} results were produced in this environment. They comprise a
+        tokenizer-level vocabulary analysis, a single-checkpoint generation check and a
+        full end-to-end evaluation of the deterministic mock backend on the bundled Hindi
+        sample.
+\end{itemize}
+
+The published benchmark is sentence-level headline generation. It is not comparable to
+CNN/DailyMail document summarization, because the inputs, the outputs and the reference
+style differ. The mock-backend run validates the harness, not the model; its scores are
+labelled as smoke-test values throughout.
+
+The generation check used the fine-tuned IndicBART checkpoint on CPU with beam width 5, a
+length penalty of 0.8, no-repeat trigram blocking and a maximum length of 24 tokens. The
+source was a Hindi news sentence about an encounter in Anantnag; the reference was the
+corresponding headline. The English path uses \texttt{t5-small} with the same decoding
+code.
+
+\section{Generation Results}
+
+The checkpoint produced a fluent Hindi headline that preserves the location, the actors and
+the outcome of the source sentence:
+
+\begin{center}
+  \small
+  \begin{tabular}{@{}p{0.16\linewidth}p{0.74\linewidth}@{}}
+    \toprule
+    Source & \emph{\dev{जम्मू एवं कश्मीर के अनंतनाग जिले में शनिवार को सुरक्षाबलों के साथ
+             मुठभेड़ में दो आतंकवादियों को मार गिराया गया।}} \\
+    Reference & \emph{\dev{जम्मू-कश्मीर : सुरक्षाबलों के साथ मुठभेड़ में 2 आतंकवादी ढेर}} \\
+    Generated & \emph{\dev{अनंतनाग में सुरक्षाबलों के साथ मुठभेड़ में दो आतंकवादी ढेर}} \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+The output compresses a twenty-word source sentence into a ten-word headline, drops the
+redundant state name (already implied by Anantnag), and converts the verbal phrase into the
+nominal style typical of Hindi headlines. Table~\ref{tab:realrun} records the measured
+statistics of the same call.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Measured single-example run of the fine-tuned checkpoint (Hindi, CPU, beam width
+           5, length penalty 0.8). Latency includes checkpoint loading.}
+  \label{tab:realrun}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    \textbf{Metric or statistic} & \textbf{Value} \\
+    \midrule
+    ROUGE-1 (F1)              & 70.00 \\
+    ROUGE-2 (F1)              & 55.56 \\
+    ROUGE-L (F1)              & 70.00 \\
+    Faithfulness score        & 0.85 (verdict: faithful) \\
+    Compression ratio         & 0.52 \\
+    Input / output tokens     & 28 / 16 \\
+    End-to-end latency (CPU)  & 19.3 s \\
+    Cross-attention available & yes \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+These figures are a single-example sanity check, not a benchmark: one sentence cannot
+estimate language-level quality, and the latency includes loading a 244M-parameter model on
+a CPU. They are reported because they demonstrate that the neural path, the Unicode ROUGE
+tokenizer, the faithfulness audit and the attention extractor all operate on real model
+output.
+
+The output also demonstrates a real limitation: the generated text says
+``\dev{दो}'' (two) where the reference uses the digit ``2''. The number is correct, but the
+surface form differs, which lowers ROUGE-1 despite a correct summary. This is a known
+weakness of n-gram metrics on morphologically rich languages and one reason BERTScore and
+the faithfulness audit are reported alongside ROUGE.
+
+The deterministic mock backend, by contrast, selects and lightly compresses source
+sentences. It never invents content, so its faithfulness is high by construction, but its
+output is less fluent and less compressive than a trained abstractive model. The compare
+endpoint returns both side by side, which makes the trade-off visible in the interface.
+
+\section{ROUGE Evaluation}
+
+Table~\ref{tab:published} reproduces the published test-set scores of the released
+checkpoint. These are the reference numbers for the project and are not produced by this
+repository.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Published ROUGE scores of \texttt{MultiIndicSentenceSummarizationSS} on the
+           official test splits (model card, Kumar et al.).}
+  \label{tab:published}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    \textbf{Language} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} \\
+    \midrule
+    Assamese (as)  & 63.56 & 49.90 & 62.57 \\
+    Bengali (bn)   & 52.52 & 36.15 & 50.60 \\
+    Gujarati (gu)  & 47.69 & 29.77 & 45.61 \\
+    Hindi (hi)     & 50.43 & 28.13 & 45.15 \\
+    Kannada (kn)   & 77.06 & 69.36 & 76.33 \\
+    Malayalam (ml) & 65.00 & 51.99 & 63.76 \\
+    Marathi (mr)   & 47.05 & 25.97 & 45.52 \\
+    Odia (or)      & 50.96 & 30.32 & 49.23 \\
+    Punjabi (pa)   & 54.95 & 36.26 & 51.26 \\
+    Tamil (ta)     & 58.52 & 38.36 & 56.49 \\
+    Telugu (te)    & 53.75 & 35.17 & 52.66 \\
+    \midrule
+    Mean           & 56.50 & 39.22 & 54.47 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three patterns are worth reading carefully. First, Kannada is a clear outlier at
+77.06/69.36. Its test split is the smallest (1{,}485 rows) and headline generation rewards
+surface copying, so a high ROUGE does not imply equally strong abstractive behaviour.
+Second, Bengali, Tamil and Telugu have the highest ROUGE-2 to ROUGE-1 ratios (0.69, 0.66
+and 0.65), which indicates that the model reproduces conventional multiword phrases rather
+than isolated content words. Hindi and Marathi have the lowest ratios (0.56 and 0.55),
+consistent with greater morphological variation between source sentence and headline.
+Third, Marathi is the weakest language overall (47.05), despite a mid-sized training set of
+27{,}066 rows; the gap is therefore more likely a domain or orthography mismatch than data
+scarcity alone.
+
+Table~\ref{tab:smoke} reports the measured end-to-end run of the evaluation harness on the
+bundled Hindi sample with the deterministic backend. It is a smoke test, not a measure of
+IndicBART quality.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Measured smoke test: mock backend, Hindi sample, six examples.}
+  \label{tab:smoke}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    \textbf{Metric} & \textbf{Score} \\
+    \midrule
+    ROUGE-1 (F1)            & 36.05 \\
+    ROUGE-2 (F1)            & 18.24 \\
+    ROUGE-L (F1)            & 31.75 \\
+    Faithfulness score      & 100.00 \\
+    Average latency         & 1.58 ms \\
+    Average compression     & 0.472 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The value of this run is procedural. It proves that dataset loading, tag normalisation,
+Unicode ROUGE, faithfulness scoring, report persistence and Markdown export all work end to
+end, and that the same JSON schema is produced when the neural backend is selected. The
+100\% faithfulness is a consequence of copying source spans and must not be read as a
+model result.
+
+\section{Discussion of the Live Application Output}
+
+Figure~\ref{fig:playground} shows the playground after a successful summarization. The page
+reports the backend actually used, the checkpoint, the device, the compression ratio, the
+per-metric scores and the factual-consistency verdict. When the summary was produced by the
+deterministic backend, the model badge is explicitly marked as a proxy, so a viewer cannot
+mistake a demo output for an IndicBART output.
+
+\begin{figure}[H]
+  \centering
+  \screenshot[1.0]{figures/playground.png}{Capture the playground with a generated summary
+  and the faithfulness panel visible.}
+  \caption{Playground page with a generated summary and its audit.}
+  \label{fig:playground}
+\end{figure}
+
+Figure~\ref{fig:evaluation} shows the evaluation page after a dataset run. The page lists
+the aggregate metrics, the per-example table and a link to the persisted Markdown report.
+Because every run is stored with a timestamp and an identifier, a result shown in a
+screenshot can be traced back to the exact artefacts that produced it.
+
+\begin{figure}[H]
+  \centering
+  \screenshot[1.0]{figures/evaluation.png}{Capture the evaluation page with the aggregate
+  metric cards and the per-example table visible.}
+  \caption{Evaluation page with an aggregate report and per-example scores.}
+  \label{fig:evaluation}
+\end{figure}
+
+The factual-consistency panel is the most informative part of the interface. In the Hindi
+example of Section~5.2, the audit reports that the place name and the actors are supported
+by the source, that no explicit digit appears in the summary (so the number rule does not
+fire), and that the only unsupported content term is the headline-style verb
+``\dev{ढेर}'', which is an abstractive addition rather than a contradiction. The verdict is
+\emph{faithful} with a score of 0.85. A genuine hallucination -- for example, changing
+``\dev{दो}'' to ``\dev{तीन}'' or introducing a death toll that the source never states --
+is flagged immediately, even though ROUGE-1 changes by a single token. This is the
+practical argument for auditing consistency separately from measuring overlap.
+
+\section{Observations and Limitations}
+
+\begin{itemize}
+  \item \textbf{ROUGE is script-sensitive.} The upstream tokenizer returns zero for correct
+        Indic summaries. The custom tokenizer fixes this, but the incident shows how easily
+        an evaluation pipeline can be silently wrong.
+  \item \textbf{Surface form matters.} Digits versus number words, and inflectional
+        variation, depress ROUGE even when the summary is correct.
+  \item \textbf{High ROUGE is not high quality.} Kannada's 77.06 is partly an artefact of a
+        small test set and a copy-friendly task.
+  \item \textbf{Neural BERTScore requires optional dependencies.} Without them the system
+        returns a clearly labelled surface proxy. A missing metric is safer than a metric
+        that silently changes meaning.
+  \item \textbf{The tied-versus-untied comparison is pending.} The harness, metrics and UI
+        are complete, but the fine-tuning runs require a GPU that was not available here.
+        No delta is reported, because inventing one would defeat the purpose of the
+        experiment.
+  \item \textbf{Docker was not built in this environment} because the daemon was not
+        running. The Dockerfile and compose file are provided and syntactically complete,
+        but the image build remains unverified.
+  \item \textbf{CPU inference is slow.} A cold neural request includes checkpoint loading
+        and can take tens of seconds; warm requests are substantially faster. The mock
+        backend exists so that demonstrations do not depend on this latency.
+\end{itemize}
+
+% =====================================================================
+\chapter{Conclusion and Future Work}
+% =====================================================================
+
+\section{Conclusion}
+
+This project converted a single-language summarization notebook into a complete,
+reproducible system for Indic abstractive summarization. The core model, IndicBART
+fine-tuned on \emph{MultiIndicSentenceSummarizationSS}, generates headline-style summaries
+in eleven languages with beam search and a length penalty, and the system exposes the
+process end to end: dataset preview, generation, attention inspection, ROUGE and BERTScore
+evaluation, vocabulary analysis and factual-consistency auditing.
+
+The work makes four contributions. It provides a production-shaped API and a
+dependency-free interface that run without a GPU. It corrects a silent evaluation bug that
+would otherwise report zero ROUGE for every Indic summary. It separates tokenizer-level
+evidence about vocabulary sharing from training-level evidence, and refuses to fabricate
+the latter. And it treats hallucination as a first-class measurable property rather than a
+footnote, using a transparent audit that works without any additional model.
+
+The published benchmark scores confirm that a compact multilingual model can deliver
+strong headline summarization across scripts, with ROUGE-1 between 47.05 and 77.06. The
+measured experiments confirm that the surrounding pipeline is correct and reproducible. The
+distinction between the two kinds of evidence is maintained throughout the report.
+
+\section{Limitations}
+
+The main limitation is experimental rather than architectural. Full fine-tuning of the
+tied and untied variants was not executed, so Objective~2 is supported by tokenizer-level
+measurements and a ready harness, not by a completed training comparison. Neural BERTScore
+was not available in the base environment, so the reported BERTScore values are surface
+proxies and are labelled as such. The Docker image was not built because no daemon was
+running. Finally, the system was validated on a small number of examples; a full
+eleven-language evaluation on the official test splits would require substantially more
+compute and is left as the next step.
+
+\section{Possible Improvements}
+
+\begin{enumerate}
+  \item Run the tied-versus-untied fine-tuning experiment on a GPU and publish the ROUGE
+        and BERTScore deltas, completing Objective~2 with training-level evidence.
+  \item Replace the surface proxy with neural BERTScore by default and cache embeddings
+        for the evaluation set.
+  \item Enable the optional multilingual NLI model and calibrate its threshold against
+        human judgements of factual consistency.
+  \item Add a human evaluation protocol for fluency and adequacy, since neither ROUGE nor
+        BERTScore measures readability.
+  \item Extend the document path from sentence-level headlines to multi-sentence
+        summaries with a hierarchical encoder, and compare against the current
+        sentence-level model.
+  \item Package the checkpoint and tokenizer into a versioned artefact so that inference
+        does not depend on a network download.
+\end{enumerate}
+
+% =====================================================================
+\begin{thebibliography}{99}
+% =====================================================================
+
+\bibitem{see2017get}
+A.~See, P.~J. Liu and C.~D. Manning,
+``Get To The Point: Summarization with Pointer-Generator Networks,''
+in \emph{Proceedings of ACL}, 2017, pp. 1073--1083.
+
+\bibitem{vaswani2017attention}
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez, L.~Kaiser and
+I.~Polosukhin,
+``Attention Is All You Need,''
+in \emph{Advances in Neural Information Processing Systems}, 2017.
+
+\bibitem{lewis2020bart}
+M.~Lewis, Y.~Liu, N.~Goyal, M.~Ghazvininejad, A.~Mohamed, O.~Levy, V.~Stoyanov and
+L.~Zettlemoyer,
+``BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation,
+Translation, and Comprehension,''
+in \emph{Proceedings of ACL}, 2020, pp. 7871--7880.
+
+\bibitem{raffel2020t5}
+C.~Raffel, N.~Shazeer, A.~Roberts, K.~Lee, S.~Narang, M.~Matena, Y.~Zhou, W.~Li and
+P.~J. Liu,
+``Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer,''
+\emph{Journal of Machine Learning Research}, vol.~21, no.~140, pp.~1--67, 2020.
+
+\bibitem{dabre2022indicbart}
+R.~Dabre, H.~Shrotriya, A.~Kunchukuttan, R.~Puduppully, G.~Kumar, R.~M. Shah and
+P.~Bhattacharyya,
+``IndicBART: A Pre-trained Model for Indic Natural Language Generation,''
+in \emph{Findings of ACL}, 2022.
+
+\bibitem{kumar2022indicnlg}
+A.~Kumar, H.~Shrotriya, P.~Sahu, R.~Dabre, A.~Kunchukuttan, R.~Puduppully and
+P.~Bhattacharyya,
+``IndicNLG Suite: Multilingual Datasets for Natural Language Generation,''
+\emph{arXiv preprint}, 2022.
+
+\bibitem{lin2004rouge}
+C.-Y. Lin,
+``ROUGE: A Package for Automatic Evaluation of Summaries,''
+in \emph{Text Summarization Branches Out}, 2004, pp.~74--81.
+
+\bibitem{zhang2020bertscore}
+T.~Zhang, V.~Kishore, F.~Wu, K.~Q. Weinberger and Y.~Artzi,
+``BERTScore: Evaluating Text Generation with BERT,''
+in \emph{International Conference on Learning Representations}, 2020.
+
+\bibitem{wu2016gnmt}
+Y.~Wu et al.,
+``Google's Neural Machine Translation System: Bridging the Gap between Human and Machine
+Translation,''
+\emph{arXiv preprint arXiv:1609.08144}, 2016.
+
+\bibitem{maynez2020faithfulness}
+J.~Maynez, S.~Narayan, B.~Bohnet and R.~McDonald,
+``On Faithfulness and Factuality in Abstractive Summarization,''
+in \emph{Proceedings of ACL}, 2020, pp.~1906--1919.
+
+\end{thebibliography}
+
+\end{document}

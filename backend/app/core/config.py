@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     indic_base_model: str = "ai4bharat/IndicBARTSS"
     english_model: str = "t5-small"
     device: str = "auto"
+    # "eager" supports output_attentions (cross-attention inspection) on every
+    # torch version; "sdpa" is faster but silently disables attention maps.
+    attention_implementation: Literal["eager", "sdpa"] = "eager"
 
     # -------------------------------------------------------------- decoding
     default_num_beams: int = Field(default=4, ge=1, le=10)

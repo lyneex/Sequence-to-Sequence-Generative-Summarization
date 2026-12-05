@@ -7,11 +7,20 @@ import pytest
 from backend.app.core.errors import UnsupportedLanguageError
 from backend.app.schemas.summarization import DecodingParams, SummarizeRequest
 from backend.app.services.summarizer import SummarizerService
+from backend.app.services.text_utils import strip_generated_tokens
 
 
 @pytest.fixture(scope="module")
 def service() -> SummarizerService:
     return SummarizerService()
+
+
+def test_generated_language_tags_are_stripped():
+    assert (
+        strip_generated_tokens("<2hi> अनंतनाग में दो आतंकवादी ढेर</s>")
+        == "अनंतनाग में दो आतंकवादी ढेर"
+    )
+    assert strip_generated_tokens("<pad> hello <unk> world") == "hello world"
 
 
 def test_mock_summary_is_non_empty_and_shorter(service, hindi_source):

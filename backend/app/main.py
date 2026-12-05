@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.api.routes import (
@@ -130,6 +130,10 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["health"], include_in_schema=False)
     def health_alias():
         return health.health()
+
+    @app.get("/docs", include_in_schema=False)
+    def docs_index() -> RedirectResponse:
+        return RedirectResponse("/api/docs")
 
     @app.get("/docs/{name}", include_in_schema=False)
     def markdown_doc(name: str) -> PlainTextResponse:

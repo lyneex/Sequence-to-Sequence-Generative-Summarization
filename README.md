@@ -42,6 +42,39 @@ python -m uvicorn backend.app.main:app --port 8000
 The first Indic request downloads `ai4bharat/MultiIndicSentenceSummarizationSS`
 (~1 GB). Set `SUMM_HF_LOCAL_FILES_ONLY=true` for fully offline inference from cache.
 
+### Demo walkthrough and screenshots
+
+Run the server, then open the studio at <http://127.0.0.1:8123/#/playground>.
+
+1. **Playground** — press *Load sample*, keep language `Hindi`, press *Summarize*. The
+   result panel shows the summary, the backend actually used, ROUGE/BERTScore, the
+   faithfulness verdict and the cross-attention tokens. Capture this page as
+   `docs/figures/playground.png`.
+2. **Evaluation** — open `#/evaluation`, choose dataset `indic_sample`, language `hi`,
+   split `test`, limit `6`, press *Run evaluation*. The page lists ROUGE-1/2/L, latency and
+   compression, plus a per-example table. Open the persisted Markdown report and capture
+   the page as `docs/figures/evaluation.png`.
+3. **Vocabulary Sharing** — open `#/experiments` and press *Run tokenizer analysis*. The
+   fertility/UNK tables are the measured evidence for Objective 2.
+4. **Datasets** — open `#/datasets` to show the corpora, languages and a preview.
+
+The same results are available as JSON:
+
+```bash
+curl -s http://127.0.0.1:8123/api/v1/summarize \
+  -H "Content-Type: application/json" \
+  -d '{"text":"भारतीय क्रिकेट टीम ने तीसरा एकदिवसीय मैच जीत लिया।","language":"hi"}'
+```
+
+Screenshots are optional for the report: `docs/report.tex` prints a labelled placeholder
+if an image is missing. Build the PDF from `docs/` with pdfLaTeX:
+
+```powershell
+cd docs
+pdflatex report.tex
+pdflatex report.tex
+```
+
 ### Docker
 
 ```bash
@@ -117,7 +150,7 @@ configs/             indicbart_ss, t5_cnn, eval_indic, quickstart_demo
 data/samples/        bundled synthetic corpora (committed)
 docs/                report, architecture, API, objectives, results
 scripts/             download_data, train, evaluate, vocab_experiment, make_sample_data
-backend/tests/       48 pytest tests
+backend/tests/       50 pytest tests
 ```
 
 Full detail: [docs/architecture.md](docs/architecture.md).

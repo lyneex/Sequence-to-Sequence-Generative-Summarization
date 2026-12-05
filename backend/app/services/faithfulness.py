@@ -231,10 +231,24 @@ class FaithfulnessService:
             return True
         if len(term) < 4:
             return False
-        return any(
-            token == term or (len(token) >= 4 and (token.startswith(term) or term.startswith(token)))
-            for token in source_tokens
-        )
+        for token in source_tokens:
+            if len(token) < 4:
+                continue
+            if token.startswith(term) or term.startswith(token):
+                return True
+            # Morphological tolerance for Indic inflections, e.g. Hindi
+            # "आतंकवादी" (singular) vs "आतंकवादियों" (oblique plural): the
+            # stem is shared but the final vowel changes, so a prefix check
+            # alone fails. Require a long common prefix relative to the
+            # shorter token to avoid matching unrelated words.
+            common = 0
+            for left, right in zip(term, token, strict=False):
+                if left != right:
+                    break
+                common += 1
+            if common >= max(4, min(len(term), len(token)) - 2):
+                return True
+        return False
 
     def _negation_mismatch(self, source: str, summary: str, language: str) -> bool:
         cues = negation_cues(language)

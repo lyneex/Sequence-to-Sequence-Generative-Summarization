@@ -44,6 +44,20 @@ def test_summary_only_negation_is_flagged():
     assert report.components["negation"].score == 0.0
 
 
+def test_indic_inflection_is_treated_as_supported():
+    service = FaithfulnessService()
+    source = (
+        "जम्मू एवं कश्मीर के अनंतनाग जिले में शनिवार को सुरक्षाबलों के साथ "
+        "मुठभेड़ में दो आतंकवादियों को मार गिराया गया।"
+    )
+    summary = "अनंतनाग में सुरक्षाबलों के साथ मुठभेड़ में दो आतंकवादी ढेर"
+    report = service.analyze(source, summary, "hi")
+    # "आतंकवादी" and "आतंकवादियों" share the same stem; only "ढेर" is a genuine
+    # abstractive addition here.
+    assert "आतंकवादी" not in report.unsupported_terms
+    assert report.verdict in {"mostly_faithful", "faithful"}
+
+
 def test_empty_input_is_unsupported():
     service = FaithfulnessService()
     report = service.analyze("", "something", "en")

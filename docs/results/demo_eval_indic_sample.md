@@ -1,6 +1,6 @@
-# Evaluation report `eval-20261125-153112-ea5a0`
+# Evaluation report `eval-20261125-155724-388d5`
 
-- **Created:** 2026-11-25T15:31:12.682990+00:00
+- **Created:** 2026-11-25T15:57:24.016342+00:00
 - **Dataset:** indic_sample
 - **Language:** hi
 - **Split:** test
@@ -14,7 +14,7 @@
 | ROUGE-2 (F1) | 18.24 |
 | ROUGE-L (F1) | 31.75 |
 | Faithfulness score | 100.00 |
-| Avg latency (ms) | 1.19 |
+| Avg latency (ms) | 1.58 |
 | Avg compression ratio | 0.472 |
 
 ## Examples

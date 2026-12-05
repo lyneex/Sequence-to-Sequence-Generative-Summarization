@@ -10,6 +10,7 @@ from backend.app.core.languages import LANGUAGES, is_supported
 
 _WHITESPACE_RE = re.compile(r"\s+")
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
+_GENERATED_TOKEN_RE = re.compile(r"</?s>|<pad>|<unk>|<2[a-zA-Z]{2,3}>")
 _TOKEN_RE = re.compile(r"[\w\u0900-\u0DFF]+", re.UNICODE)
 _SENTENCE_RE = re.compile(r"(?<=[.!?।॥])\s+|\n+")
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
@@ -38,6 +39,17 @@ def clean_text(text: str) -> str:
     text = unicodedata.normalize("NFKC", text)
     text = _WHITESPACE_RE.sub(" ", text)
     return text.strip()
+
+
+def strip_generated_tokens(text: str) -> str:
+    """Remove seq2seq control tags that ``skip_special_tokens`` can leave behind.
+
+    IndicBART language tags (``<2hi>``) and ``</s>`` are added tokens, not always
+    registered as special tokens, so they survive ``batch_decode`` and would leak
+    into the summary (and into number/faithfulness checks).
+    """
+    text = _GENERATED_TOKEN_RE.sub(" ", text or "")
+    return _WHITESPACE_RE.sub(" ", text).strip()
 
 
 def words(text: str) -> list[str]:

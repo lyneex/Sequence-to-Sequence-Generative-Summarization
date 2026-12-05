@@ -11,7 +11,7 @@ import pytest
 _TEST_ARTIFACTS = Path(tempfile.mkdtemp(prefix="summ-test-artifacts-"))
 os.environ["SUMM_ARTIFACTS_DIR"] = str(_TEST_ARTIFACTS)
 os.environ["SUMM_MODEL_BACKEND"] = "mock"
-os.environ["SUMM_BERTSSCORE_ENABLED"] = "false"
+os.environ["SUMM_BERTSCORE_ENABLED"] = "false"
 os.environ["SUMM_NLI_ENABLED"] = "false"
 os.environ["SUMM_ENVIRONMENT"] = "test"
 os.environ["SUMM_LOG_LEVEL"] = "WARNING"

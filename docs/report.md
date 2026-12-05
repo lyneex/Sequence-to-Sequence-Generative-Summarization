@@ -460,7 +460,7 @@ python -m backend.app.ml.evaluate --config configs/quickstart_demo.yaml \
 | ROUGE-2 (F1) | 18.24 |
 | ROUGE-L (F1) | 31.75 |
 | Faithfulness | 100.00 |
-| Avg latency | 1.19 ms |
+| Avg latency | 1.58 ms |
 | Avg compression ratio | 0.472 |
 
 **These numbers characterise the harness, not IndicBART.** The mock backend is an
